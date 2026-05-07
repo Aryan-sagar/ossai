@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OssAI — Live Demo</title>
+  <meta name="description" content="Interactive bone scaffold property predictor, inverse design, and SHAP explainability.">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    /* ── Page header ─────────────────────────────────────── */
+    .demo-header {
+      padding: calc(var(--nav-h) + 4rem) 5vw 3.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-wrap: wrap; gap: 1.5rem;
+    }
+    .demo-header-right {
+      display: flex; gap: 0.75rem; align-items: center; flex-shrink: 0;
+    }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(13,217,180,0.08); border: 1px solid var(--accent-border);
+      border-radius: 100px; padding: 0.28rem 0.9rem;
+      font-size: 0.72rem; font-weight: 700; color: var(--accent);
+      letter-spacing: 0.07em; text-transform: uppercase;
+    }
+
+    /* ── Demo container ──────────────────────────────────── */
+    .demo-container {
+      margin: 0 5vw 6rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      overflow: hidden;
+    }
+
+    /* ── Predict tab layout ──────────────────────────────── */
+    .predict-layout {
+      display: grid; grid-template-columns: 280px 1fr;
+      gap: 0; min-height: 540px;
+    }
+    .predict-controls {
+      padding: 2rem 1.8rem;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .predict-controls h4 {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-dim); margin-bottom: 1.6rem;
+    }
+    .slider-group { margin-bottom: 1.5rem; }
+    .slider-row {
+      display: flex; justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+    .slider-name { font-size: 0.83rem; color: var(--text-muted); }
+    .slider-val  { font-family: var(--font-mono); font-size: 0.83rem; color: var(--accent); }
+
+    .safety-block {
+      margin-top: 2rem; padding: 1rem 1.2rem;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+    }
+    .safety-title { font-size: 0.72rem; color: var(--text-dim); font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.75rem; }
+    .safety-row { display: flex; align-items: center; gap: 0.75rem; }
+    .safety-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; transition: background 0.3s; }
+    .safety-label { font-size: 0.8rem; transition: color 0.3s; }
+    .safety-bar-track { height: 3px; background: var(--border); border-radius: 2px; margin-top: 0.6rem; }
+    .safety-bar-fill  { height: 3px; background: var(--accent); border-radius: 2px; width: 0; transition: width 0.4s ease, background 0.3s; }
+
+    .predict-output { padding: 2rem 2.4rem; }
+    .predict-output h4 {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-dim); margin-bottom: 1.5rem;
+    }
+    .chart-wrap { position: relative; height: 280px; margin-bottom: 1.5rem; }
+
+    .kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; }
+    .kpi-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-sm); padding: 0.9rem 1rem; text-align: center;
+    }
+    .kpi-val { font-family: var(--font-mono); font-size: 1.2rem; color: var(--accent); display: block; }
+    .kpi-key { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* ── Inverse tab ─────────────────────────────────────── */
+    .inv-layout {
+      display: grid; grid-template-columns: 280px 1fr;
+      gap: 0; min-height: 500px;
+    }
+    .inv-controls {
+      padding: 2rem 1.8rem;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .inv-controls h4 {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-dim); margin-bottom: 1.6rem;
+    }
+    .form-group { margin-bottom: 1.2rem; }
+    .inv-hint {
+      margin-top: 1.5rem; padding: 0.9rem;
+      background: var(--bg-card); border-radius: var(--r-sm);
+      font-size: 0.78rem; color: var(--text-muted); line-height: 1.65;
+    }
+
+    .inv-results { padding: 2rem 2.4rem; overflow-y: auto; }
+    .inv-empty { color: var(--text-muted); font-size: 0.88rem; padding: 1rem 0; }
+    .inv-loading { display: flex; align-items: center; gap: 1rem; color: var(--text-muted); font-size: 0.88rem; }
+    .inv-meta { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 1.2rem; }
+    .inv-meta strong { color: var(--text); }
+
+    .design-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: 1rem 1.4rem; margin-bottom: 0.85rem;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .design-card:hover { border-color: rgba(255,255,255,0.14); background: var(--bg-hover); }
+    .design-card.top-match {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+    .design-card-header {
+      display: flex; align-items: center; gap: 0.6rem;
+      margin-bottom: 0.85rem; flex-wrap: wrap;
+    }
+    .design-rank { font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; }
+    .design-props { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.6rem; }
+    .design-prop { text-align: center; }
+    .design-prop-val { font-family: var(--font-mono); font-size: 0.92rem; color: var(--text); display: block; }
+    .design-prop-key { font-size: 0.68rem; color: var(--text-muted); }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border-md); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SHAP tab ────────────────────────────────────────── */
+    .shap-layout { padding: 2.4rem; }
+    .shap-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;
+    }
+    .shap-meta h4 { font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.09em; color: var(--text-dim); margin-bottom: 0.4rem; }
+    .shap-meta p  { font-size: 0.85rem; color: var(--text-muted); }
+    .shap-select {
+      background: var(--bg); border: 1px solid var(--border-md);
+      color: var(--text); padding: 0.5rem 1rem; border-radius: var(--r-sm);
+      font-family: var(--font-ui); font-size: 0.85rem; cursor: pointer; outline: none;
+    }
+    .shap-chart-wrap { height: 360px; position: relative; }
+    .shap-insight {
+      margin-top: 1.5rem; padding: 1rem 1.4rem;
+      background: var(--bg); border-radius: var(--r-sm);
+      border-left: 3px solid var(--accent-border);
+      font-size: 0.83rem; color: var(--text-muted); line-height: 1.7;
+    }
+    .shap-insight strong { color: var(--accent); }
+
+    @media(max-width:900px){
+      .predict-layout, .inv-layout { grid-template-columns: 1fr; }
+      .predict-controls, .inv-controls { border-right: none; border-bottom: 1px solid var(--border); }
+      .demo-header { flex-direction: column; }
+    }
+    @media(max-width:600px){
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+      .design-props { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<nav id="site-nav"></nav>
+
+<!-- ── Page header ──────────────────────────────────────────── -->
+<div class="demo-header">
+  <div>
+    <span class="section-eyebrow">Interactive Demo</span>
+    <h1 style="font-family:var(--font-display);font-size:clamp(1.8rem,3vw,2.6rem);letter-spacing:-0.02em;margin-bottom:0.6rem;">Live scaffold simulator</h1>
+    <p class="section-sub">All computations run in-browser via the Gibson–Ashby surrogate model.</p>
+  </div>
+  <div class="demo-header-right">
+    <span class="live-badge"><span class="pulse"></span>Live</span>
+    <a class="btn btn-outline btn-sm" href="about.html">Methodology</a>
+    <a class="btn btn-ghost btn-sm" href="https://github.com/yourusername/ossai" target="_blank">GitHub ↗</a>
+  </div>
+</div>
+
+<!-- ── Demo container ─────────────────────────────────────────── -->
+<div class="demo-container" id="demo-tabs-container">
+
+  <!-- Tab bar -->
+  <div class="tabs-bar">
+    <button class="tab-btn" data-tab="predict">Predict Properties</button>
+    <button class="tab-btn" data-tab="inverse">Inverse Design</button>
+    <button class="tab-btn" data-tab="explain">SHAP Explain</button>
+  </div>
+
+  <!-- ══════ PREDICT PANEL ══════ -->
+  <div class="tab-panel" id="panel-predict">
+    <div class="predict-layout">
+
+      <div class="predict-controls">
+        <h4>Microstructure Parameters</h4>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-name">Volume Fraction (VF)</span>
+            <span class="slider-val" id="val-vf">0.32</span>
+          </div>
+          <input type="range" id="sl-vf" min="0.05" max="0.88" step="0.01" value="0.32">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-name">Trabecular Thickness (mm)</span>
+            <span class="slider-val" id="val-tt">0.48</span>
+          </div>
+          <input type="range" id="sl-tt" min="0.10" max="2.00" step="0.01" value="0.48">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-name">Pore Size proxy (mm)</span>
+            <span class="slider-val" id="val-ps">1.02</span>
+          </div>
+          <input type="range" id="sl-ps" min="0.20" max="3.00" step="0.01" value="1.02">
+        </div>
+
+        <div class="slider-group">
+          <div class="slider-row">
+            <span class="slider-name">Connectivity Density</span>
+            <span class="slider-val" id="val-cd">0.61</span>
+          </div>
+          <input type="range" id="sl-cd" min="0.10" max="1.00" step="0.01" value="0.61">
+        </div>
+
+        <div class="safety-block">
+          <div class="safety-title">Biomedical Safety Filter</div>
+          <div class="safety-row">
+            <div class="safety-dot" id="safety-dot" style="background:var(--accent)"></div>
+            <span class="safety-label" id="safety-label">Low uncertainty — reliable</span>
+          </div>
+          <div class="safety-bar-track">
+            <div class="safety-bar-fill" id="safety-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="predict-output">
+        <h4>Predicted Properties (y1 – y14)</h4>
+        <div class="chart-wrap">
+          <canvas id="predict-chart"></canvas>
+        </div>
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <span class="kpi-val" id="kpi-y1">—</span>
+            <span class="kpi-key">E_eff (y1)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val" id="kpi-y9">—</span>
+            <span class="kpi-key">Stiffness (y9)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val" id="kpi-y13">—</span>
+            <span class="kpi-key">Strength (y13)</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- end predict panel -->
+
+  <!-- ══════ INVERSE PANEL ══════ -->
+  <div class="tab-panel" id="panel-inverse">
+    <div class="inv-layout">
+
+      <div class="inv-controls">
+        <h4>Target Properties</h4>
+
+        <div class="form-group">
+          <label class="form-label">Target Stiffness (y9)</label>
+          <input class="form-input" type="number" id="inv-y9" value="4.5" step="0.1" min="0.1" max="20">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Target Strength (y13)</label>
+          <input class="form-input" type="number" id="inv-y13" value="2.0" step="0.1" min="0.1" max="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Minimum Porosity</label>
+          <input class="form-input" type="number" id="inv-por" value="0.60" step="0.05" min="0" max="0.95">
+        </div>
+        <button class="btn btn-primary" id="run-inverse" style="width:100%;margin-top:0.5rem;">Search Library →</button>
+
+        <div class="inv-hint">
+          Searches 50,000 synthetic scaffold designs generated via kernel density estimation from the training distribution. Returns nearest neighbours in normalised property space.
+        </div>
+      </div>
+
+      <div class="inv-results" id="inv-results">
+        <p class="inv-empty">Set your target properties and press "Search Library" to find matching scaffold designs.</p>
+      </div>
+
+    </div>
+  </div><!-- end inverse panel -->
+
+  <!-- ══════ SHAP PANEL ══════ -->
+  <div class="tab-panel" id="panel-explain">
+    <div class="shap-layout">
+
+      <div class="shap-header">
+        <div class="shap-meta">
+          <h4>SHAP Feature Importance</h4>
+          <p>Mean |SHAP| across 50 test scaffolds — target: <strong id="shap-target-lbl">y9 (Stiffness)</strong></p>
+        </div>
+        <select class="shap-select" id="shap-sel">
+          <option value="y1">y1 — E_eff</option>
+          <option value="y5">y5 — Anisotropy</option>
+          <option value="y9" selected>y9 — Stiffness</option>
+          <option value="y13">y13 — Strength</option>
+          <option value="y14">y14 — Permeability</option>
+        </select>
+      </div>
+
+      <div class="shap-chart-wrap">
+        <canvas id="shap-chart"></canvas>
+      </div>
+
+      <div class="shap-insight">
+        <strong>feat_0 (Volume Fraction)</strong> dominates mechanical property targets (y1, y9, y13), consistent with Gibson–Ashby power-law scaling E ∝ VF². Trabecular thickness (feat_1) drives anisotropy-related targets (y5). For permeability (y14), importance is spread more evenly across morphological features — reflecting that fluid transport depends on pore connectivity beyond simple density effects.
+      </div>
+
+    </div>
+  </div><!-- end shap panel -->
+
+</div><!-- end demo-container -->
+
+<footer id="site-footer"></footer>
+
+<script src="assets/js/nav.js"></script>
+<script src="assets/js/demo.js"></script>
+</body>
+</html>

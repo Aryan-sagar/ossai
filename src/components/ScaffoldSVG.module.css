@@ -1,0 +1,17 @@
+.wrap {
+  display: flex; justify-content: center; align-items: center;
+  position: relative;
+}
+.svg {
+  width: 100%; max-width: 480px;
+  filter: drop-shadow(0 0 40px rgba(14,207,174,0.1));
+  animation: float 6s ease-in-out infinite;
+}
+@keyframes float {
+  0%,100% { transform: translateY(0px); }
+  50%      { transform: translateY(-12px); }
+}
+.strut      { stroke: rgba(14,207,174,0.38); stroke-width: 1;   fill: none; }
+.strutBright{ stroke: rgba(14,207,174,0.88); stroke-width: 1.5; fill: none; }
+.node       { fill: #0ecfae; }
+.nodeDim    { fill: rgba(14,207,174,0.28); }
