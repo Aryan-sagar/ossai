@@ -159,47 +159,7 @@ npm run deploy
 > Also use `<HashRouter>` instead of `<BrowserRouter>` for GitHub Pages, since it doesn't
 > support client-side routing for deep links.
 
-### Netlify (Recommended — supports BrowserRouter)
 
-1. Push your code to GitHub
-2. Go to [app.netlify.com](https://app.netlify.com) → "Add new site" → "Import from Git"
-3. Set **Build command**: `npm run build`
-4. Set **Publish directory**: `dist`
-5. Add a `_redirects` file to `public/`:
-
-```
-/*    /index.html   200
-```
-
-6. Click **Deploy site**
-
-### Vercel
-
-```bash
-npm install -g vercel
-vercel
-```
-
-Follow the CLI prompts. Vercel auto-detects Vite and handles SPA routing.  
-No additional config needed.
-
----
-
-## ML Pipeline (Python backend)
-
-The ML pipeline lives in the Jupyter notebook and `model_core.py`.  
-See `Bone_scaffold_fixed.py` and `model_core.py` for the full implementation.
-
-```bash
-# Install Python dependencies
-pip install numpy pandas scikit-learn xgboost shap joblib fastapi uvicorn streamlit
-
-# Run the FastAPI server
-uvicorn model_core:app --reload --port 8000
-
-# Run the Streamlit dashboard
-streamlit run model_core.py
-```
 
 API endpoints:
 - `POST /predict`  — predict 14 properties from feature vector
